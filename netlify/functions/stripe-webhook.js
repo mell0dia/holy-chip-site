@@ -385,6 +385,19 @@ exports.handler = async (event) => {
       const customerName = shipping.name || session.customer_details?.name || 'Unknown';
       const customerEmail = session.customer_details?.email || session.customer_email || 'Unknown';
 
+      // FIRST: tell the owner a payment landed, before any Printify work. Printify can be slow
+      // (Netlify cuts a function at ~10s) or down; this email must not depend on it (user, 2026-10-20).
+      await sendEmail(
+        `$$ HOLY CHIP PAID - $${amount} - ${customerName}`,
+        `<div style="font-family:Calibri;font-size:13px;">
+          <h2 style="color:#1e8449;">Payment received - $${amount} USD</h2>
+          <p><strong>Customer:</strong> ${customerName} (${customerEmail})</p>
+          <p><strong>Shipping:</strong> ${formatAddress(address)}</p>
+          ${cartToHtml(cart)}
+          <p style="font-size:11px;color:#888;">Stripe Session: ${session.id}<br>Payment Intent: ${session.payment_intent}<br>A second email follows with the Printify result.</p>
+        </div>`
+      );
+
       // Check Printify config before attempting
       if (!PRINTIFY_CONFIG.apiToken || !PRINTIFY_CONFIG.shopId) {
         console.error('Printify not configured');
